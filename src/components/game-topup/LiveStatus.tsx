@@ -28,10 +28,9 @@ export default function LiveStatus() {
   // Live ticking uptime
   const [uptime, setUptime] = useState({ days: 32, hours: 8, minutes: 44, seconds: 12 });
 
-  // Dynamic processed count - lazy initial value (avoid setState in effect body)
-  const [processedCount, setProcessedCount] = useState(() =>
-    14850 + Math.floor(Math.random() * 200)
-  );
+  // Dynamic processed count - fixed initial value to avoid hydration mismatch.
+  // Randomized AFTER mount in useEffect so server and client render the same value initially.
+  const [processedCount, setProcessedCount] = useState(14850);
 
   // Rolling list of live activities
   const [activities, setActivities] = useState<LiveActivity[]>([
@@ -69,8 +68,14 @@ export default function LiveStatus() {
     return () => clearInterval(timer);
   }, []);
 
-  // Roll new activities randomly every 8 seconds (no setState in effect body)
+  // Roll new activities randomly every 8 seconds.
+  // Also randomize the base processed count ONCE after mount (client-only)
+  // to avoid hydration mismatch — server renders the fixed 14850, then
+  // client bumps it to a random base immediately on first interval tick.
   useEffect(() => {
+    // Set random base count only on client after hydration
+    setProcessedCount(14850 + Math.floor(Math.random() * 200));
+
     const interval = setInterval(() => {
       // Increment processed count
       setProcessedCount((prev) => prev + Math.floor(Math.random() * 2) + 1);
